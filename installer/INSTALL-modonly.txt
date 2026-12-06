@@ -1,0 +1,43 @@
+﻿============================================================
+ DGExterminatorWarning v1.0.0  —— 精简版（需要你已装好 UE4SS）
+============================================================
+
+这个包只含 mod 本体，不含 UE4SS。
+如果你没装过 UE4SS（Win64 目录下没有 ue4ss 文件夹），请下载完整版。
+
+【安装】
+
+  1. 关掉游戏
+  2. 把 payload\ue4ss\Mods\DGExterminatorWarning 整个文件夹
+     复制到 <游戏>\RaccoonGame\Binaries\Win64\ue4ss\Mods\ 下
+  3. 确认 ue4ss\Mods\mods.txt 里有  DGExterminatorWarning : 1
+
+  或者直接跑：
+
+     powershell -ExecutionPolicy Bypass -File install.ps1
+
+  mod 目录里带 enabled.txt，新版 UE4SS 不改 mods.txt 也会加载。
+
+
+【效果】
+
+  灭杀员打你/把你踢飞之前：屏幕中央红字提示 + 警报音 + 攻击动画减速
+  0.85 秒（前摇）。细节和调参见完整版 INSTALL.txt 与 mod 内 README.md。
+
+
+【验证】
+
+  进游戏按 F9，应该弹一次红字 + 警报。
+  或看 ue4ss\UE4SS.log 里是否有 4 条  hook OK -> ...
+
+
+【卸载】
+
+  跑 uninstall.ps1（只删 mod，不动 UE4SS）：
+
+     powershell -ExecutionPolicy Bypass -File uninstall.ps1
+
+  手动也行：删 ue4ss\Mods\DGExterminatorWarning 文件夹，
+  再把 mods.txt 里 DGExterminatorWarning : 1 那行删掉。
+
+============================================================

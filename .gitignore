@@ -1,0 +1,5 @@
+*.zip
+*.log
+ue4ss/
+UE4SS_ObjectDump.txt
+*.dmp

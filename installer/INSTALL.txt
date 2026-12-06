@@ -1,0 +1,126 @@
+﻿============================================================
+ DGExterminatorWarning v1.0.0  —— 灭杀员打人前先警告 + 前摇
+ 适用游戏：Dumpster Gang（小浣熊模拟器）UE5 版本
+============================================================
+
+【这个 mod 干什么】
+
+灭杀员(Pest Control / Exterminator)冲过来打你、把你踢飞之前，会先给你：
+
+  1. 屏幕中央的红色大字提示  "灭杀员要打你了！"
+  2. 一声警报音
+  3. 前摇：它的攻击动画会瞬间慢到 0.15 倍，持续 0.85 秒
+
+给你反应时间躲开，而不是毫无预兆地被一脚踹飞。
+
+提示音用的是游戏自带的音频，不额外增加任何资源文件。
+
+
+【安装（推荐：一键脚本）】
+
+  1. 先把游戏关掉
+  2. 右键 install.ps1 → "使用 PowerShell 运行"
+     如果被系统拦下，打开 PowerShell 执行：
+
+     powershell -ExecutionPolicy Bypass -File install.ps1
+
+  3. 脚本会自己找 Steam 库里的 Dumpster Gang 目录
+     找不到的话手动指定：
+
+     powershell -ExecutionPolicy Bypass -File install.ps1 -GameWin64 "D:\你的路径\Dumpster Gang\RaccoonGame\Binaries\Win64"
+
+  4. 进游戏即可
+
+
+【安装（手动）】
+
+  payload 目录里的东西，原样覆盖到游戏的这个位置：
+
+    <Steam>\steamapps\common\Dumpster Gang\RaccoonGame\Binaries\Win64\
+
+  也就是把 payload 里的 dwmapi.dll 和 ue4ss 文件夹整个丢进去。
+  如果你已经装过 UE4SS（Win64 下本来就有 ue4ss 文件夹），只复制
+  ue4ss\Mods\DGExterminatorWarning 这一个文件夹即可。
+
+  确认 ue4ss\Mods\mods.txt 里有这一行（没有就自己加）：
+
+    DGExterminatorWarning : 1
+
+  注意：mod 文件夹里自带 enabled.txt，新版 UE4SS 即使不改 mods.txt
+  也会加载它；改 mods.txt 只是双保险。
+
+
+【关于 UE4SS / 杀毒软件】
+
+  这个 mod 本身只是一个 Lua 脚本，但它依赖 UE4SS 这个通用 UE5 mod 加载器。
+  UE4SS 通过 dwmapi.dll 代理注入游戏进程，很多杀软会对这类行为报警或直接
+  隔离 dwmapi.dll / UE4SS.dll。
+
+  如果装完进游戏没反应，先去查一下杀软的隔离区。
+  这是 UE4SS 的通用问题，跟本 mod 无关。
+
+
+【验证是否加载成功】
+
+  打开 ue4ss\UE4SS.log，搜索 DGExterminatorWarning，正常应该看到：
+
+    [DGExterminatorWarning] loaded. windup=0.85s cooldown=2.5s hooks<=4
+    [DGExterminatorWarning] test key bound: F9
+    [DGExterminatorWarning] hook OK -> MC_PlayAttackMontageOnClients (id 3)
+    [DGExterminatorWarning] hook OK -> Server_AttemptToAttackRaccoon (id 4)
+    [DGExterminatorWarning] hook OK -> AttemptToAttackRaccoon_Int (id 5)
+    [DGExterminatorWarning] hook OK -> ExterminatorDamageTrace_Int (id 6)
+
+  四条 hook OK 说明挂钩成功。
+  进游戏后按 F9，屏幕中央应该弹一次红字 + 警报，用来验证提示通路。
+
+
+【调参】
+
+  改 ue4ss\Mods\DGExterminatorWarning\Scripts\config.lua，改完重开游戏。
+
+    windup_seconds         前摇时长，默认 0.85 秒，写 0 就只提示不加前摇
+    warn_cooldown_seconds  连发去重冷却，默认 2.5 秒
+    message_text           提示文字，随便改
+    message_lifetime       大字停留秒数
+    big_text               屏幕中央大字 = true，改成 false 变成左上角小字
+    play_sound             提示音开关
+    sound_path             想换音效就改这里
+    max_hooks              最多挂几个钩子，改成 1 就只留攻击动画广播那个
+    test_key               测试键，默认 F9
+    debug                  改成 true 会输出更多日志，排查问题用
+
+
+【卸载】
+
+  方式一（推荐）：跑 uninstall.ps1
+
+     powershell -ExecutionPolicy Bypass -File uninstall.ps1
+
+  它会删掉 mod 文件夹，并把 mods.txt 里的启用行去掉（改前自动备份
+  mods.txt.bak）。UE4SS 运行库保留，其他 UE4SS mod 不受影响。
+
+  方式二（彻底清干净，连 UE4SS 一起删）：
+
+     powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RemoveUE4SS
+
+  注意：这会把 Win64 下的 dwmapi.dll 和 ue4ss 整个文件夹删掉，
+        所有依赖 UE4SS 的 mod 都会一起失效。
+
+  方式三（手动）：
+
+     1) 删掉 ue4ss\Mods\DGExterminatorWarning 整个文件夹
+     2) 打开 ue4ss\Mods\mods.txt，把 DGExterminatorWarning : 1 这行删掉
+
+    想连 UE4SS 一起清掉，再把 Win64 下的 dwmapi.dll 和 ue4ss 文件夹删掉。
+
+【已知边界】
+
+  - 只对"灭杀员"这一类敌人挂钩，狗和其他 AI 没接。
+  - 联机时提示走动画广播(MC_PlayAttackMontageOnClients)，客户端也能看到；
+    如果房主没装，只有你自己的客户端提示，不影响别人。
+  - 攻击动画如果用的是 Timeline 或特殊蒙太奇，减速幅度会弱一些，但提示照常。
+  - 游戏更新后若函数改名，hook 会失效，日志里会出现 hook not ready，
+    改 main.lua 里的 HOOK_CANDIDATES 对应改名即可。
+
+============================================================
