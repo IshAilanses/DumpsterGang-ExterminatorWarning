@@ -136,3 +136,11 @@ if ($RemoveUE4SS) {
 Write-Host ""
 Write-Host "Done." -ForegroundColor Cyan
 Write-Host ""
+
+
+# ---- keep the window open so a double-click failure is readable ----
+if ($Host.Name -eq 'ConsoleHost') {
+    Write-Host ""
+    Write-Host "Press Enter to close..." -ForegroundColor DarkGray
+    Read-Host | Out-Null
+}

@@ -155,3 +155,11 @@ Write-Host '  [DGExterminatorWarning] hook OK -> ExterminatorDamageTrace_Int' -F
 Write-Host ""
 Write-Host "Press F9 in game to fire a test warning." -ForegroundColor Yellow
 Write-Host ""
+
+
+# ---- keep the window open so a double-click failure is readable ----
+if ($Host.Name -eq 'ConsoleHost') {
+    Write-Host ""
+    Write-Host "Press Enter to close..." -ForegroundColor DarkGray
+    Read-Host | Out-Null
+}

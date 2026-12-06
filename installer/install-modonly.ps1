@@ -119,3 +119,11 @@ if (-not $hasLine) {
 Write-Host ""
 Write-Host "Done. Start the game and press F9 to test." -ForegroundColor Cyan
 Write-Host ""
+
+
+# ---- keep the window open so a double-click failure is readable ----
+if ($Host.Name -eq 'ConsoleHost') {
+    Write-Host ""
+    Write-Host "Press Enter to close..." -ForegroundColor DarkGray
+    Read-Host | Out-Null
+}

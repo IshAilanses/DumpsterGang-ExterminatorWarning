@@ -1,5 +1,5 @@
 ﻿============================================================
- DGExterminatorWarning v1.0.0  —— 灭杀员打人前先警告 + 前摇
+ DGExterminatorWarning v1.1.0  —— 灭杀员打人前先警告 + 前摇
  适用游戏：Dumpster Gang（小浣熊模拟器）UE5 版本
 ============================================================
 
@@ -7,29 +7,40 @@
 
 灭杀员(Pest Control / Exterminator)冲过来打你、把你踢飞之前，会先给你：
 
-  1. 屏幕中央的红色大字提示  "灭杀员要打你了！"
-  2. 一声警报音
-  3. 前摇：它的攻击动画会瞬间慢到 0.15 倍，持续 0.85 秒
+  1. 屏幕中央弹出的警告横幅  "灭杀员要打你了！"
+     （复用游戏自带的 UI_ExterminatorEnterWarning 控件，风格和原生一致）
+  2. 前摇：灭杀员的自身时间流速被压到 0.15 倍，持续 0.85 秒
+     动画、移动、判定一起变慢，给你反应时间躲开
 
-给你反应时间躲开，而不是毫无预兆地被一脚踹飞。
-
-提示音用的是游戏自带的音频，不额外增加任何资源文件。
+不额外增加任何资源文件，全部调用游戏已有的东西。
 
 
-【安装（推荐：一键脚本）】
+【安装（推荐：双击 install.bat）】
 
   1. 先把游戏关掉
-  2. 右键 install.ps1 → "使用 PowerShell 运行"
-     如果被系统拦下，打开 PowerShell 执行：
-
-     powershell -ExecutionPolicy Bypass -File install.ps1
-
+  2. 双击 install.bat
+     它会自动带上 -ExecutionPolicy Bypass，跑完窗口会停住，不会闪退
   3. 脚本会自己找 Steam 库里的 Dumpster Gang 目录
-     找不到的话手动指定：
-
-     powershell -ExecutionPolicy Bypass -File install.ps1 -GameWin64 "D:\你的路径\Dumpster Gang\RaccoonGame\Binaries\Win64"
-
   4. 进游戏即可
+
+  ⚠ 不要直接右键 install.ps1 →"使用 PowerShell 运行"！
+    Windows 默认执行策略是 Restricted，右键运行必定被拦，
+    报 "running scripts is disabled on this system"，窗口一闪就没了。
+    这就是很多人以为"脚本被系统拦截"的真正原因。
+
+
+【安装（命令行方式，如果 bat 也被拦）】
+
+  在解压后的目录里，按住 Shift 右键 →"在此处打开 PowerShell 窗口"，然后：
+
+     powershell -ExecutionPolicy Bypass -File .\install.ps1
+
+  找不到游戏目录的话手动指定：
+
+     powershell -ExecutionPolicy Bypass -File .\install.ps1 -GameWin64 "D:\你的路径\Dumpster Gang\RaccoonGame\Binaries\Win64"
+
+  如果双击 bat 弹出蓝色的"Windows 已保护你的电脑"（SmartScreen），
+  点"更多信息"→"仍要运行"即可。这是网络下载标记造成的，不是杀毒报警。
 
 
 【安装（手动）】
@@ -64,7 +75,7 @@
 
   打开 ue4ss\UE4SS.log，搜索 DGExterminatorWarning，正常应该看到：
 
-    [DGExterminatorWarning] loaded. windup=0.85s cooldown=2.5s hooks<=4
+    [DGExterminatorWarning] loaded. windup=0.85s cooldown=2.5s
     [DGExterminatorWarning] test key bound: F9
     [DGExterminatorWarning] hook OK -> MC_PlayAttackMontageOnClients (id 3)
     [DGExterminatorWarning] hook OK -> Server_AttemptToAttackRaccoon (id 4)
@@ -72,7 +83,13 @@
     [DGExterminatorWarning] hook OK -> ExterminatorDamageTrace_Int (id 6)
 
   四条 hook OK 说明挂钩成功。
-  进游戏后按 F9，屏幕中央应该弹一次红字 + 警报，用来验证提示通路。
+  进游戏后按 F9，屏幕中央应该弹一次警告横幅，用来验证提示通路。
+
+  看前摇是否真的生效，搜 windup：
+
+    [DGExterminatorWarning] windup[found/prop]: 1.00 -> 0.15 for 850 ms
+
+  出现这一行说明减速成功。
 
 
 【调参】
@@ -82,10 +99,7 @@
     windup_seconds         前摇时长，默认 0.85 秒，写 0 就只提示不加前摇
     warn_cooldown_seconds  连发去重冷却，默认 2.5 秒
     message_text           提示文字，随便改
-    message_lifetime       大字停留秒数
-    big_text               屏幕中央大字 = true，改成 false 变成左上角小字
-    play_sound             提示音开关
-    sound_path             想换音效就改这里
+    message_lifetime       横幅停留秒数
     max_hooks              最多挂几个钩子，改成 1 就只留攻击动画广播那个
     test_key               测试键，默认 F9
     debug                  改成 true 会输出更多日志，排查问题用
@@ -93,16 +107,16 @@
 
 【卸载】
 
-  方式一（推荐）：跑 uninstall.ps1
-
-     powershell -ExecutionPolicy Bypass -File uninstall.ps1
+  方式一（推荐）：双击 uninstall.bat
 
   它会删掉 mod 文件夹，并把 mods.txt 里的启用行去掉（改前自动备份
   mods.txt.bak）。UE4SS 运行库保留，其他 UE4SS mod 不受影响。
 
   方式二（彻底清干净，连 UE4SS 一起删）：
 
-     powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RemoveUE4SS
+     双击 uninstall.bat，或者在 PowerShell 里跑：
+
+     powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveUE4SS
 
   注意：这会把 Win64 下的 dwmapi.dll 和 ue4ss 整个文件夹删掉，
         所有依赖 UE4SS 的 mod 都会一起失效。
@@ -119,7 +133,8 @@
   - 只对"灭杀员"这一类敌人挂钩，狗和其他 AI 没接。
   - 联机时提示走动画广播(MC_PlayAttackMontageOnClients)，客户端也能看到；
     如果房主没装，只有你自己的客户端提示，不影响别人。
-  - 攻击动画如果用的是 Timeline 或特殊蒙太奇，减速幅度会弱一些，但提示照常。
+  - 前摇靠直接写 AActor.CustomTimeDilation 这个属性实现
+    （这一版 UE4SS 调不动 SetCustomTimeDilation 这个 UFUNCTION）。
   - 游戏更新后若函数改名，hook 会失效，日志里会出现 hook not ready，
     改 main.lua 里的 HOOK_CANDIDATES 对应改名即可。
 

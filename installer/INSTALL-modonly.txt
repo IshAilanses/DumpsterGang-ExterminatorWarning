@@ -1,41 +1,44 @@
 ﻿============================================================
- DGExterminatorWarning v1.0.0  —— 精简版（需要你已装好 UE4SS）
+ DGExterminatorWarning v1.1.0  —— 精简版（需要你已装好 UE4SS）
 ============================================================
 
 这个包只含 mod 本体，不含 UE4SS。
 如果你没装过 UE4SS（Win64 目录下没有 ue4ss 文件夹），请下载完整版。
 
-【安装】
+【安装（推荐：双击 install-modonly.bat）】
 
   1. 关掉游戏
-  2. 把 payload\ue4ss\Mods\DGExterminatorWarning 整个文件夹
-     复制到 <游戏>\RaccoonGame\Binaries\Win64\ue4ss\Mods\ 下
-  3. 确认 ue4ss\Mods\mods.txt 里有  DGExterminatorWarning : 1
+  2. 双击 install-modonly.bat，跑完窗口会停住，不会闪退
+  3. 它会自动把 mod 放进 ue4ss\Mods\ 并在 mods.txt 里加启用行
 
-  或者直接跑：
+  ⚠ 不要直接右键 install-modonly.ps1 运行！
+    Windows 默认执行策略是 Restricted，右键运行必定被拦，窗口一闪就没了。
+    这就是"脚本被系统拦截"的真正原因 —— 不是杀毒，是执行策略。
 
-     powershell -ExecutionPolicy Bypass -File install.ps1
+  手动方式：把 payload\ue4ss\Mods\DGExterminatorWarning 整个文件夹
+  复制到 <游戏>\RaccoonGame\Binaries\Win64\ue4ss\Mods\ 下，
+  再确认 ue4ss\Mods\mods.txt 里有  DGExterminatorWarning : 1
 
   mod 目录里带 enabled.txt，新版 UE4SS 不改 mods.txt 也会加载。
 
 
 【效果】
 
-  灭杀员打你/把你踢飞之前：屏幕中央红字提示 + 警报音 + 攻击动画减速
-  0.85 秒（前摇）。细节和调参见完整版 INSTALL.txt 与 mod 内 README.md。
+  灭杀员打你/把你踢飞之前：屏幕中央弹出警告横幅，同时它的自身时间流速
+  被压到 0.15 倍，持续 0.85 秒（前摇）。
+  细节和调参见完整版 INSTALL.txt 与 mod 内 README.md。
 
 
 【验证】
 
-  进游戏按 F9，应该弹一次红字 + 警报。
+  进游戏按 F9，应该弹一次警告横幅。
   或看 ue4ss\UE4SS.log 里是否有 4 条  hook OK -> ...
+  前摇是否生效，搜  windup[found/prop]: 1.00 -> 0.15 for 850 ms
 
 
 【卸载】
 
-  跑 uninstall.ps1（只删 mod，不动 UE4SS）：
-
-     powershell -ExecutionPolicy Bypass -File uninstall.ps1
+  双击 uninstall.bat（只删 mod，不动 UE4SS）。
 
   手动也行：删 ue4ss\Mods\DGExterminatorWarning 文件夹，
   再把 mods.txt 里 DGExterminatorWarning : 1 那行删掉。
