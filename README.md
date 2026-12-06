@@ -8,7 +8,7 @@
 
 ```
 ⚠ 灭杀员要打你了！   ← 游戏原生警告横幅，居中弹出
-⏱  攻击动画 0.15x / 0.85s           ← 前摇，给你反应时间
+⏱  灭杀员时间流速 0.15x / 0.85s      ← 前摇，给你反应时间
 ```
 
 ---
@@ -32,7 +32,7 @@
 | 时机 | 玩家感知 |
 | --- | --- |
 | 灭杀员开始攻击（抬手 / 广播攻击动画） | 屏幕中央警告横幅 |
-| 同一瞬间 | 灭杀员的骨骼动画播放速率降到 0.15，持续 `windup_seconds` |
+| 同一瞬间 | 灭杀员的 `CustomTimeDilation` 降到 0.15，持续 `windup_seconds` |
 | 0.85 秒后 | 速率恢复正常，攻击照常落下 —— 但你已经有时间跑了 |
 
 提示有 `warn_cooldown_seconds`（默认 2.5 秒）去重，一次攻击不会因为挂了多个 hook 而刷屏。
@@ -117,7 +117,7 @@ Added DGExterminatorWarning to mods.txt
 | `AttemptToAttackRaccoon_Int` | 攻击尝试入口 |
 | `ExterminatorDamageTrace_Int` | 伤害判定（真正命中前的 trace） |
 
-任意一个触发就出提示。前摇通过 `SkeletalMeshComponent:SetPlayRate` 实现 —— 记下当前速率，压到 `0.15`，`ExecuteWithDelay` 到点再恢复。
+任意一个触发就出提示。前摇通过写 `AActor.CustomTimeDilation` 属性实现（这一版 UE4SS 调不动 `SetCustomTimeDilation` 这个 UFUNCTION，只能属性赋值，实测有效）—— 记下当前值，压到 `0.15`，`ExecuteWithDelay` 到点再恢复；找不到灭杀员时退回 `SkeletalMeshComponent:SetPlayRate`。
 
 提示走 UMG：`WidgetBlueprintLibrary:Create` 造一个游戏自带的 `UI_ExterminatorEnterWarning_C`，把 `AlertTextText` 换成本 mod 的文案，`AddToViewport(150)` 上屏，到点 `RemoveFromParent`。因为用的就是游戏自己的警告控件，字体、描边、出现动画全都原生一致。
 
@@ -162,7 +162,7 @@ powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RemoveUE4SS
 
 - 只挂了**灭杀员**这一类；狗和其他 AI 没接。
 - `Server_AttemptToAttackRaccoon` 是主机侧函数，纯客户端联机局不会在本机执行；但 `MC_PlayAttackMontageOnClients` 会把动画广播过来，所以联机也能看到提示。
-- 前摇靠 `SetPlayRate`。如果某个攻击用的是 Timeline 驱动（如 `TL_BossAttack`）而不是蒙太奇，减速会弱一些，但提示照常。
+- 前摇靠 `CustomTimeDilation`。只有在退回 `SetPlayRate` 的情况下，Timeline 驱动的攻击（如 `TL_BossAttack`）减速才会偏弱，但提示照常。
 - 游戏更新后若 UFunction 改名，hook 会失败，按日志把 `mod\Scripts\main.lua` 里 `HOOK_CANDIDATES` 的名字改掉即可。
 - 仅支持 Windows / Steam 版；UE4SS 需要与游戏引擎版本（UE 5.8）匹配。
 

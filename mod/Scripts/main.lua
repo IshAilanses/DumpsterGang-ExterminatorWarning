@@ -156,9 +156,12 @@ end
 -- 通路 4（唯一可用的）：创建游戏自带的警告 Widget 并塞自定义文字
 -- UE4SS 4.0 + UE 5.8 下 AddOnScreenDebugMessage/PrintString 都拿不到可用实例，
 -- ClientMessage 会锁死游戏线程，所以屏幕提示只能走 UMG。
+-- 游戏大版本更新若挪动了 UI 资源，改这一行路径即可。
+local WIDGET_PATH = "/Game/UI/_MAIN/UI_ExterminatorEnterWarning.UI_ExterminatorEnterWarning_C"
+
 local function showWidget(text)
     local ubl = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
-    local cls = StaticFindObject("/Game/UI/_MAIN/UI_ExterminatorEnterWarning.UI_ExterminatorEnterWarning_C")
+    local cls = StaticFindObject(WIDGET_PATH)
     local pc = getPC()
     if not (ubl and cls and pc) then
         dbg("widget: missing ubl/cls/pc")
@@ -205,22 +208,93 @@ local function playWarningSound()
     dbg("sound channel disabled in this build")
 end
 
--- 前摇：把灭杀员的动画播放速率压下去，攻击动作会明显变慢，玩家能躲
+-- 前摇：把灭杀员的时间流速压下去，攻击动作会明显变慢，玩家能躲
+-- 实测：hook 回调里的 self 是 AActor 但调不动 SetCustomTimeDilation，所以优先去场景里找真身
+local function findExterminator()
+    local ok, list = pcall(function() return FindAllOf("BP_Exterminator_C") end)
+    if ok and list then
+        local n = 0
+        for _ in pairs(list) do n = n + 1 end
+        if n > 0 then
+            for _, v in pairs(list) do return v end
+        end
+    end
+    local ok2, one = pcall(function() return FindFirstOf("BP_Exterminator_C") end)
+    if ok2 and one then return one end
+    return nil
+end
+
+-- 两种写法都试：UFUNCTION 调用 / 直接写 UPROPERTY，哪个通就用哪个
+local function slowDown(t, ms, tag)
+    if not t then return false end
+    local prev = 1.0
+    pcall(function() prev = t.CustomTimeDilation end)
+    if prev == nil or prev <= 0 then prev = 1.0 end
+
+    local okM, errM = pcall(function() t:SetCustomTimeDilation(0.15) end)
+    if okM then
+        out(string.format("windup[%s/method]: %.2f -> 0.15 for %d ms", tag, prev, ms))
+        ExecuteWithDelay(ms, function()
+            pcall(function() if t and t:IsValid() then t:SetCustomTimeDilation(prev) end end)
+        end)
+        return true
+    end
+
+    local okP, errP = pcall(function() t.CustomTimeDilation = 0.15 end)
+    if okP then
+        out(string.format("windup[%s/prop]: %.2f -> 0.15 for %d ms", tag, prev, ms))
+        ExecuteWithDelay(ms, function()
+            pcall(function() if t and t:IsValid() then t.CustomTimeDilation = prev end end)
+        end)
+        return true
+    end
+
+    out("windup: slowDown failed  method=" .. tostring(errM) .. "  prop=" .. tostring(errP))
+    return false
+end
+
+local function meshFallback(t, ms)
+    pcall(function()
+        local mesh = t.Mesh
+        if not mesh then
+            mesh = t:GetComponentByClass(StaticFindObject("/Script/Engine.SkeletalMeshComponent"))
+        end
+        if not mesh then
+            out("windup: no skeletal mesh either")
+            return
+        end
+        local prev = 1.0
+        pcall(function() prev = mesh:GetPlayRate() end)
+        if prev == nil or prev <= 0 then prev = 1.0 end
+        mesh:SetPlayRate(0.15)
+        out(string.format("windup[mesh]: %.2f -> 0.15 for %d ms", prev, ms))
+        ExecuteWithDelay(ms, function()
+            pcall(function() mesh:SetPlayRate(prev) end)
+        end)
+    end)
+end
+
 local function applyWindup(self)
     if not cfg.freeze_animation then return end
     if cfg.windup_seconds <= 0 then return end
 
-    local ok = pcall(function()
-        local mesh = self.Mesh or self:GetComponentByClass(StaticFindObject("/Script/Engine.SkeletalMeshComponent"))
-        if not mesh then return end
-        local prev = mesh:GetPlayRate()
-        if prev == nil or prev <= 0 then prev = 1.0 end
-        mesh:SetPlayRate(0.15)
-        ExecuteWithDelay(math.floor(cfg.windup_seconds * 1000), function()
-            pcall(function() mesh:SetPlayRate(prev) end)
-        end)
-    end)
-    if not ok then dbg("windup via mesh failed") end
+    local ms = math.floor(cfg.windup_seconds * 1000)
+
+    -- 1) 场景里的真灭杀员最可靠
+    local ext = findExterminator()
+    if ext and slowDown(ext, ms, "found") then return end
+
+    -- 2) 退回 hook 给的对象
+    if self and slowDown(self, ms, "hook") then return end
+
+    -- 3) 最后退回骨骼网格播放速率
+    if ext then
+        meshFallback(ext, ms)
+    elseif self then
+        meshFallback(self, ms)
+    else
+        out("windup: no BP_Exterminator_C in current level")
+    end
 end
 
 -- ---------------------------------------------------------------- warning
@@ -352,6 +426,14 @@ if cfg.enabled then
                     local ch = pushMessage(cfg.message_text)
                     out("message channel: " .. tostring(ch))
                     playWarningSound()
+                    -- 顺便验证前摇：关卡里如果有灭杀员，就减速它
+                    local okFind, ext = pcall(function() return FindFirstOf("BP_Exterminator_C") end)
+                    if okFind and ext then
+                        out("test windup on " .. tostring(ext:GetFullName()))
+                        applyWindup(ext)
+                    else
+                        out("test windup: no Exterminator in this level")
+                    end
                 end)
             end)
             out("test key bound: " .. cfg.test_key)
