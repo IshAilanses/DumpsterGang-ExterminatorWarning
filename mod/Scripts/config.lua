@@ -5,7 +5,10 @@ return {
     enabled              = true,
 
     -- 前摇：攻击动画减速持续的秒数（0 = 关闭前摇，只留提示）
-    windup_seconds       = 0.85,
+    windup_seconds       = 1.05,
+
+    -- 前摇倍率：0.05 = 灭杀员时间流速压到 5%（越小越慢）
+    windup_speed         = 0.05,
 
     -- 同一次攻击的连发去重（秒），防止一条链上多个 hook 重复刷屏
     warn_cooldown_seconds = 2.5,

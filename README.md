@@ -32,7 +32,7 @@
 | 时机 | 玩家感知 |
 | --- | --- |
 | 灭杀员开始攻击（抬手 / 广播攻击动画） | 屏幕中央警告横幅 |
-| 同一瞬间 | 灭杀员的 `CustomTimeDilation` 降到 0.15，持续 `windup_seconds` |
+| 同一瞬间 | 灭杀员的 `CustomTimeDilation` 降到 `windup_speed`（默认 0.05，即 5%），持续 `windup_seconds` |
 | 0.85 秒后 | 速率恢复正常，攻击照常落下 —— 但你已经有时间跑了 |
 
 提示有 `warn_cooldown_seconds`（默认 2.5 秒）去重，一次攻击不会因为挂了多个 hook 而刷屏。
@@ -87,10 +87,10 @@ Added DGExterminatorWarning to mods.txt
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
 | `enabled` | `true` | 总开关 |
-| `windup_seconds` | `0.85` | 前摇时长（秒）。设 `0` 只留提示不出前摇 |
+| `windup_seconds` | `1.05` | 前摇时长（秒）。设 `0` 只留提示不出前摇 |
+| `windup_speed` | `0.05` | 前摇倍率：灭杀员时间流速压到 5%（越小越慢） |
 | `warn_cooldown_seconds` | `2.5` | 连发去重冷却 |
 | `message_text` | `"灭杀员要打你了！"` | 提示文字，随便改 |
-| `message_lifetime` | `2.0` | 大字停留秒数 |
 | `big_text` | `true` | `true` 屏幕中央大字；`false` 退回左上角 HUD 消息 |
 | `message_lifetime` | `2.0` | 横幅停留秒数 |
 | `freeze_animation` | `true` | 前摇是否用「动画减速」实现 |
@@ -101,7 +101,7 @@ Added DGExterminatorWarning to mods.txt
 
 `config.lua` 读不到时脚本会用内置默认值继续跑，不会整个 mod 挂掉。
 
-**想要更硬核的预警**：把 `windup_seconds` 调到 `1.5`、`message_lifetime` 调到 `2.5`。
+**想要更硬核的预警**：把 `windup_seconds` 调到 `1.5`、`windup_speed` 调到 `0.02`、`message_lifetime` 调到 `2.5`。
 **只想要提示不要影响手感**：把 `freeze_animation` 设 `false`。
 
 ---
@@ -130,7 +130,7 @@ mod 构建时用 `FindObjects` 逐级降级拿 `PlayerController`（`FindObjects
 1. 重启游戏，打开 `<游戏>\RaccoonGame\Binaries\Win64\ue4ss\UE4SS.log`，搜索 `DGExterminatorWarning`：
 
 ```
-loaded. windup=0.85s cooldown=2.5s
+loaded. windup=1.05s at 0.05x cooldown=2.5s
 hook OK -> MC_PlayAttackMontageOnClients (id 3)   attack montage multicast to clients
 hook OK -> Server_AttemptToAttackRaccoon (id 4)   server-side attack request
 hook OK -> AttemptToAttackRaccoon_Int (id 5)      attack attempt entry

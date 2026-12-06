@@ -10,7 +10,8 @@
 -- 读配置：优先同目录 config.lua，读不到就用内置默认值（保证脚本不会因此挂掉）
 local DEFAULTS = {
     enabled = true,
-    windup_seconds = 0.85,
+    windup_seconds = 1.05,
+    windup_speed = 0.15,
     warn_cooldown_seconds = 2.5,
     message_text = "灭杀员要打你了！",
     message_lifetime = 2.0,
@@ -231,18 +232,18 @@ local function slowDown(t, ms, tag)
     pcall(function() prev = t.CustomTimeDilation end)
     if prev == nil or prev <= 0 then prev = 1.0 end
 
-    local okM, errM = pcall(function() t:SetCustomTimeDilation(0.15) end)
+    local okM, errM = pcall(function() t:SetCustomTimeDilation(cfg.windup_speed) end)
     if okM then
-        out(string.format("windup[%s/method]: %.2f -> 0.15 for %d ms", tag, prev, ms))
+        out(string.format("windup[%s/method]: %.2f -> %.2f for %d ms", tag, prev, cfg.windup_speed, ms))
         ExecuteWithDelay(ms, function()
             pcall(function() if t and t:IsValid() then t:SetCustomTimeDilation(prev) end end)
         end)
         return true
     end
 
-    local okP, errP = pcall(function() t.CustomTimeDilation = 0.15 end)
+    local okP, errP = pcall(function() t.CustomTimeDilation = cfg.windup_speed end)
     if okP then
-        out(string.format("windup[%s/prop]: %.2f -> 0.15 for %d ms", tag, prev, ms))
+        out(string.format("windup[%s/prop]: %.2f -> %.2f for %d ms", tag, prev, cfg.windup_speed, ms))
         ExecuteWithDelay(ms, function()
             pcall(function() if t and t:IsValid() then t.CustomTimeDilation = prev end end)
         end)
@@ -266,8 +267,8 @@ local function meshFallback(t, ms)
         local prev = 1.0
         pcall(function() prev = mesh:GetPlayRate() end)
         if prev == nil or prev <= 0 then prev = 1.0 end
-        mesh:SetPlayRate(0.15)
-        out(string.format("windup[mesh]: %.2f -> 0.15 for %d ms", prev, ms))
+        mesh:SetPlayRate(cfg.windup_speed)
+        out(string.format("windup[mesh]: %.2f -> %.2f for %d ms", prev, cfg.windup_speed, ms))
         ExecuteWithDelay(ms, function()
             pcall(function() mesh:SetPlayRate(prev) end)
         end)
@@ -374,8 +375,8 @@ local function tryRegisterHooks()
 end
 
 if cfg.enabled then
-    out(string.format("loaded. windup=%.2fs cooldown=%.1fs hooks<=%d",
-        cfg.windup_seconds, cfg.warn_cooldown_seconds, cfg.max_hooks))
+    out(string.format("loaded. windup=%.2fs at %.2fx cooldown=%.1fs hooks<=%d",
+        cfg.windup_seconds, cfg.windup_speed, cfg.warn_cooldown_seconds, cfg.max_hooks))
 
     if tryRegisterHooks() then
         out("all hooks registered immediately")

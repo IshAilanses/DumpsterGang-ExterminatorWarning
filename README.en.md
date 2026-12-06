@@ -9,7 +9,7 @@ A UE4SS Lua mod for **Dumpster Gang** that gives you a readable heads-up before 
 | Feature | Behaviour |
 | --- | --- |
 | **Warning banner** | Shows `AlertText` on the game's built-in `UI_ExterminatorEnterWarning` widget, centred on screen, auto-dismissed after `message_lifetime` seconds. |
-| **Wind-up** | Slows the Exterminator's skeletal animation (`SetPlayRate(0.15)`) for `windup_seconds`, then restores the original play rate. The kick visibly telegraphs. |
+| **Wind-up** | Slows the Exterminator's skeletal animation (`SetPlayRate(`windup_speed` (0.05))`) for `windup_seconds`, then restores the original play rate. The kick visibly telegraphs. |
 | **Cooldown** | At most one banner per `warn_cooldown_seconds`, so a swarm of Exterminators doesn't spam your screen. |
 | **Test key** | `F9` fires a warning on demand. |
 
@@ -87,7 +87,7 @@ BP_Exterminator_C:ExterminatorDamageTrace_Int     ─┘   Exterminator class is
         ┌───────────┴───────────┐
         ▼                       ▼
 UMG banner               animation wind-up
-WidgetBlueprintLibrary   Mesh:SetPlayRate(0.15)
+WidgetBlueprintLibrary   Mesh:SetPlayRate(`windup_speed` (0.05))
   :Create(                → wait windup_seconds
     PC,                   → Mesh:SetPlayRate(prev)
     UI_ExterminatorEnterWarning_C,
