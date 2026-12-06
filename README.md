@@ -2,13 +2,12 @@
 
 给《Dumpster Gang》（小浣熊模拟器）的灭杀员加一层 **"打人前先警告 + 前摇"**。
 
-被灭杀员追到、即将挨打或被踢飞的那一刻，你会先看到屏幕中央的红色警告和一声警报音，同时它的攻击动作被拖慢到 **0.15 倍速**保持 **0.85 秒** —— 足够你翻个跟头躲开。
+被灭杀员追到、即将挨打或被踢飞的那一刻，你会先看到屏幕中央的警告横幅，同时它的攻击动作被拖慢到 **0.15 倍速**保持 **0.85 秒** —— 足够你翻个跟头躲开。
 
 纯 **UE4SS Lua 运行时 mod**：不修改游戏任何原文件、不打包 pak、不需要重新编译，删目录即可完全卸载。
 
 ```
-⚠ 灭杀员要打你了！        ← 屏幕中央红色大字
-🔊 sfx_UI_LastPlayerLeftAlert_Cue   ← 警报音
+⚠ 灭杀员要打你了！   ← 游戏原生警告横幅，居中弹出
 ⏱  攻击动画 0.15x / 0.85s           ← 前摇，给你反应时间
 ```
 
@@ -28,15 +27,17 @@
 
 ## 效果
 
+![游戏内效果](docs/warning-preview.png)
+
 | 时机 | 玩家感知 |
 | --- | --- |
-| 灭杀员开始攻击（抬手 / 广播攻击动画） | 屏幕中央红字 + 警报音 |
+| 灭杀员开始攻击（抬手 / 广播攻击动画） | 屏幕中央警告横幅 |
 | 同一瞬间 | 灭杀员的骨骼动画播放速率降到 0.15，持续 `windup_seconds` |
 | 0.85 秒后 | 速率恢复正常，攻击照常落下 —— 但你已经有时间跑了 |
 
 提示有 `warn_cooldown_seconds`（默认 2.5 秒）去重，一次攻击不会因为挂了多个 hook 而刷屏。
 
-进游戏后按 **F9** 可以手动触发一次提示，用来确认 UI 和音效通路正常（和灭杀员无关）。
+进游戏后按 **F9** 可以手动触发一次提示，用来确认提示通路正常（和灭杀员无关）。
 
 ---
 
@@ -91,8 +92,7 @@ Added DGExterminatorWarning to mods.txt
 | `message_text` | `"灭杀员要打你了！"` | 提示文字，随便改 |
 | `message_lifetime` | `2.0` | 大字停留秒数 |
 | `big_text` | `true` | `true` 屏幕中央大字；`false` 退回左上角 HUD 消息 |
-| `play_sound` | `true` | 提示音开关 |
-| `sound_path` | `.../sfx_UI_LastPlayerLeftAlert_Cue` | 换音效改这里，填 SoundCue 的完整对象路径 |
+| `message_lifetime` | `2.0` | 横幅停留秒数 |
 | `freeze_animation` | `true` | 前摇是否用「动画减速」实现 |
 | `max_hooks` | `4` | 最多挂几个 hook（设 `1` 只留客户端动画广播） |
 | `poll_fallback` | `true` | 兜底轮询 `DoorKickAttempts` 跳变（hook 全挂失败时仍有反应） |
@@ -119,7 +119,7 @@ Added DGExterminatorWarning to mods.txt
 
 任意一个触发就出提示。前摇通过 `SkeletalMeshComponent:SetPlayRate` 实现 —— 记下当前速率，压到 `0.15`，`ExecuteWithDelay` 到点再恢复。
 
-UI 走 `GameEngine:AddOnScreenDebugMessage`（屏幕中央、2 倍字号、红色），失败时退化到 `ClientMessage` 的 HUD 消息。音效走 `UGameplayStatics:PlaySound2D` 播游戏自带的 SoundCue。
+提示走 UMG：`WidgetBlueprintLibrary:Create` 造一个游戏自带的 `UI_ExterminatorEnterWarning_C`，把 `AlertTextText` 换成本 mod 的文案，`AddToViewport(150)` 上屏，到点 `RemoveFromParent`。因为用的就是游戏自己的警告控件，字体、描边、出现动画全都原生一致。
 
 mod 构建时用 `FindObjects` 逐级降级拿 `PlayerController`（`FindObjects(n, cls, "", "", 0, false)` → `FindObjects(n, cls)` → `FindFirstOf`），避免不同 UE4SS 版本 API 差异导致整段失效。
 
@@ -137,7 +137,7 @@ hook OK -> AttemptToAttackRaccoon_Int (id 5)      attack attempt entry
 hook OK -> ExterminatorDamageTrace_Int (id 6)     damage trace before hit
 ```
 
-2. 进一局，按 **F9** —— 屏幕中央弹红字 + 警报音 = 通路正常。
+2. 进一局，按 **F9** —— 屏幕中央弹出警告横幅 = 通路正常。
 3. 正常玩，被灭杀员追到攻击时，应该先看到红字，然后它的动作明显变慢。
 
 没反应时先看日志是 `hook not ready` 还是 `hook FAILED`：前者说明函数还没加载（多等几秒/进对局），后者说明函数名变了（游戏更新）。

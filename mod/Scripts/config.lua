@@ -39,5 +39,5 @@ return {
     test_key             = "F9",
 
     -- 调试日志
-    debug                = false,
+    debug = false,
 }

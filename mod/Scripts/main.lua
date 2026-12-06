@@ -74,62 +74,135 @@ local function collect(cls, count)
     return {}
 end
 
+local function validObj(o)
+    if not o then return false end
+    local ok, v = pcall(function() return o:IsValid() end)
+    if ok then return v == true end
+    return true
+end
+
 local function engine()
-    for _, cls in ipairs({ "GameEngine", "Engine" }) do
-        local ok, e = pcall(function() return FindFirstOf(cls) end)
-        if ok and e then return e end
+    local gets = {
+        function() return FindFirstOf("GameEngine") end,
+        function() return StaticFindObject("/Script/Engine.Default__GameEngine") end,
+    }
+    for _, f in ipairs(gets) do
+        local ok, e = pcall(f)
+        if ok and validObj(e) then return e end
     end
     return nil
 end
 
--- 屏幕中央大字，最醒目的一条通路
+local function getPC()
+    local ok, pc = pcall(function() return FindFirstOf("PlayerController") end)
+    if ok and validObj(pc) then return pc end
+    for _, p in ipairs(collect("PlayerController", 4)) do
+        if validObj(p) then return p end
+    end
+    return nil
+end
+
+-- 通路 1：GameEngine:AddOnScreenDebugMessage —— 屏幕中央、可放大字号
 local function bigText(text, seconds)
     if not cfg.big_text then return false end
     local e = engine()
-    if not e then return false end
-    local ok = pcall(function()
-        e:AddOnScreenDebugMessage(-1, seconds or cfg.message_lifetime,
-            { R = 255, G = 40, B = 40, A = 255 }, text, true, { X = 2.0, Y = 2.0 })
+    if not e then dbg("no GameEngine") return false end
+    local life = seconds or cfg.message_lifetime
+    local ok, err = pcall(function()
+        e:AddOnScreenDebugMessage(20251206, life,
+            { R = 255, G = 40, B = 40, A = 255 }, text, true, { X = 3.0, Y = 3.0 })
     end)
     if ok then return true end
-    -- 兼容 float 颜色 + 默认字号
-    ok = pcall(function()
-        e:AddOnScreenDebugMessage(-1, seconds or cfg.message_lifetime,
-            { R = 1.0, G = 0.15, B = 0.15, A = 1.0 }, text)
+    dbg("AddOnScreenDebugMessage(scale) failed: " .. tostring(err))
+    ok, err = pcall(function()
+        e:AddOnScreenDebugMessage(20251206, life, { R = 255, G = 40, B = 40, A = 255 }, text)
     end)
-    return ok
+    if ok then return true end
+    dbg("AddOnScreenDebugMessage(plain) failed: " .. tostring(err))
+    return false
 end
 
--- 每个玩家控制器的 HUD 消息（兜底，单人房一般也能看到）
+-- 通路 2：KismetSystemLibrary:PrintString —— 蓝图 Print String 的底层
+local function printString(text, seconds)
+    local pc = getPC()
+    if not pc then dbg("no PlayerController for PrintString") return false end
+    local ksl = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+    if not validObj(ksl) then dbg("no KismetSystemLibrary CDO") return false end
+    local ok, err = pcall(function()
+        ksl:PrintString(pc, text, true, false,
+            { R = 1.0, G = 0.1, B = 0.1, A = 1.0 }, seconds or cfg.message_lifetime, "DGWarning")
+    end)
+    if ok then return true end
+    dbg("PrintString failed: " .. tostring(err))
+    return false
+end
+
+-- 通路 3：PlayerController:ClientMessage —— 走游戏自己的 HUD 消息条
 local function hudText(text)
-    local sent = false
-    for _, pc in ipairs(collect("PlayerController", 8)) do
-        pcall(function()
-            pc:ClientMessage(text, "DGWarning", cfg.message_lifetime, "", true)
-        end)
-        sent = true
+    local pc = getPC()
+    if not pc then dbg("no PlayerController for ClientMessage") return false end
+    local tries = {
+        function() pc:ClientMessage(text, "DGWarning", cfg.message_lifetime) end,
+        function() pc:ClientMessage(text) end,
+    }
+    for i, f in ipairs(tries) do
+        local ok, err = pcall(f)
+        if ok then return true end
+        dbg(string.format("ClientMessage try %d failed: %s", i, tostring(err)))
     end
-    return sent
+    return false
+end
+
+-- 通路 4（唯一可用的）：创建游戏自带的警告 Widget 并塞自定义文字
+-- UE4SS 4.0 + UE 5.8 下 AddOnScreenDebugMessage/PrintString 都拿不到可用实例，
+-- ClientMessage 会锁死游戏线程，所以屏幕提示只能走 UMG。
+local function showWidget(text)
+    local ubl = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
+    local cls = StaticFindObject("/Game/UI/_MAIN/UI_ExterminatorEnterWarning.UI_ExterminatorEnterWarning_C")
+    local pc = getPC()
+    if not (ubl and cls and pc) then
+        dbg("widget: missing ubl/cls/pc")
+        return false
+    end
+
+    local ok, w = pcall(function() return ubl:Create(pc, cls, pc) end)
+    if not (ok and w) then
+        dbg("widget Create failed: " .. tostring(w))
+        return false
+    end
+
+    if text and text ~= "" then
+        local ktl = StaticFindObject("/Script/Engine.Default__KismetTextLibrary")
+        if ktl then
+            local ok2, ft = pcall(function() return ktl:Conv_StringToText(text) end)
+            if ok2 and ft then
+                pcall(function() w.AlertTextText = ft end)
+            end
+        end
+    end
+
+    pcall(function() w:SetVisibility(0) end)
+    local ok3, err3 = pcall(function() w:AddToViewport(150) end)
+    if not ok3 then
+        dbg("AddToViewport failed: " .. tostring(err3))
+        return false
+    end
+
+    ExecuteWithDelay(math.floor((cfg.message_lifetime or 2.0) * 1000), function()
+        pcall(function() w:RemoveFromParent() end)
+    end)
+    return true
 end
 
 local function pushMessage(text)
-    if bigText(text, cfg.message_lifetime) then return true end
-    return hudText(text)
+    if showWidget(text) then return "widget" end
+    return "none"
 end
 
 local function playWarningSound()
+    -- PlaySound2D 需要 8 个参数且 ConcurrencySettings 不接受 CDO，暂时关闭
     if not cfg.play_sound then return end
-    local ok = pcall(function()
-        local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
-        local pc = FindFirstOf("PlayerController")
-        gs:PlaySound2D(pc, cfg.sound_path, 1.0, 1.0, 0.0)
-    end)
-    if not ok then
-        pcall(function()
-            local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
-            gs:PlaySound2D(nil, cfg.sound_path, 1.0, 1.0, 0.0)
-        end)
-    end
+    dbg("sound channel disabled in this build")
 end
 
 -- 前摇：把灭杀员的动画播放速率压下去，攻击动作会明显变慢，玩家能躲
@@ -276,7 +349,8 @@ if cfg.enabled then
             RegisterKeyBind(Key[cfg.test_key], function()
                 ExecuteInGameThread(function()
                     out("test key pressed")
-                    pushMessage(cfg.message_text)
+                    local ch = pushMessage(cfg.message_text)
+                    out("message channel: " .. tostring(ch))
                     playWarningSound()
                 end)
             end)
