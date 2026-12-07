@@ -158,6 +158,34 @@ powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RemoveUE4SS
 
 ---
 
+## 和「灭杀员改名」一起用
+
+如果同时装了 [DGRenameExterminator](https://github.com/IshAilanses/DumpsterGang-TextRename)（把游戏里的"灭杀员"替换成别的词），会看到这样一幕：
+
+> 灭杀员抬手 → 横幅弹出「**灭杀员要打你了！**」→ 大约半秒后**突然变成**你设置的替换词。
+
+### 为什么会闪一下
+
+本 mod 的 `message_text` 里写着"灭杀员"，横幅弹出瞬间用的是原文；改名 mod 每 1.5 秒扫一遍屏幕上的 TextBlock，扫到这段文字就替换掉，于是你就看到了"闪变"。
+
+### 怎么消掉
+
+把本 mod 的文案**直接改成替换后的词**，让它一弹出就是对的：
+
+1. 打开 `...\ue4ss\Mods\DGExterminatorWarning\Scripts\config.lua`
+2. 改 `message_text`：
+
+```lua
+-- 改之前
+message_text = "灭杀员要打你了！"
+-- 改之后（配合改名 mod 的 replace_text = "王警卫"）
+message_text = "王警卫要打你了！"
+```
+
+3. 保存，重启游戏。之后横幅不会再闪变（已实测）。
+
+---
+
 ## 已知边界
 
 - 只挂了**灭杀员**这一类；狗和其他 AI 没接。

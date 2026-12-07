@@ -211,17 +211,23 @@ end
 
 -- 前摇：把灭杀员的时间流速压下去，攻击动作会明显变慢，玩家能躲
 -- 实测：hook 回调里的 self 是 AActor 但调不动 SetCustomTimeDilation，所以优先去场景里找真身
+local function isLevelActor(o)
+    if not o then return false end
+    local nm = nil
+    pcall(function() nm = o:GetFullName() end)
+    if type(nm) ~= "string" then return false end
+    return nm:find("/Game/", 1, true) ~= nil
+end
+
 local function findExterminator()
     local ok, list = pcall(function() return FindAllOf("BP_Exterminator_C") end)
     if ok and list then
-        local n = 0
-        for _ in pairs(list) do n = n + 1 end
-        if n > 0 then
-            for _, v in pairs(list) do return v end
+        for _, v in pairs(list) do
+            if isLevelActor(v) then return v end
         end
     end
     local ok2, one = pcall(function() return FindFirstOf("BP_Exterminator_C") end)
-    if ok2 and one then return one end
+    if ok2 and one and isLevelActor(one) then return one end
     return nil
 end
 
@@ -244,6 +250,7 @@ local function slowDown(t, ms, tag)
     if savedBase[key] == nil then
         local b = 1.0
         pcall(function() b = t.CustomTimeDilation end)
+        if type(b) ~= "number" then b = tonumber(b) end
         if b == nil or b <= 0 then b = 1.0 end
         savedBase[key] = b
     end
@@ -318,13 +325,13 @@ local function applyWindup(self)
     local ext = findExterminator()
     if ext and slowDown(ext, ms, "found") then return end
 
-    -- 2) 退回 hook 给的对象
-    if self and slowDown(self, ms, "hook") then return end
+    -- 2) 退回 hook 给的对象（必须是关卡里的真实例，否则只是空壳）
+    if self and isLevelActor(self) and slowDown(self, ms, "hook") then return end
 
     -- 3) 最后退回骨骼网格播放速率
     if ext then
         meshFallback(ext, ms)
-    elseif self then
+    elseif self and isLevelActor(self) then
         meshFallback(self, ms)
     else
         out("windup: no BP_Exterminator_C in current level")
@@ -461,10 +468,13 @@ if cfg.enabled then
                     out("message channel: " .. tostring(ch))
                     playWarningSound()
                     -- 顺便验证前摇：关卡里如果有灭杀员，就减速它
-                    local okFind, ext = pcall(function() return FindFirstOf("BP_Exterminator_C") end)
-                    if okFind and ext then
-                        out("test windup on " .. tostring(ext:GetFullName()))
-                        applyWindup(ext)
+                    local ext = findExterminator()
+                    if ext then
+                        local nm = tostring(ext)
+                        pcall(function() nm = ext:GetFullName() or nm end)
+                        out("test windup on " .. tostring(nm))
+                        local okA, errA = pcall(function() applyWindup(ext) end)
+                        if not okA then out("test windup failed: " .. tostring(errA)) end
                     else
                         out("test windup: no Exterminator in this level")
                     end

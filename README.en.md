@@ -9,7 +9,7 @@ A UE4SS Lua mod for **Dumpster Gang** that gives you a readable heads-up before 
 | Feature | Behaviour |
 | --- | --- |
 | **Warning banner** | Shows `AlertText` on the game's built-in `UI_ExterminatorEnterWarning` widget, centred on screen, auto-dismissed after `message_lifetime` seconds. |
-| **Wind-up** | Slows the Exterminator's skeletal animation (`SetPlayRate(`windup_speed` (0.05))`) for `windup_seconds`, then restores the original play rate. The kick visibly telegraphs. |
+| **Wind-up** | Writes `CustomTimeDilation = windup_speed` (0.05) on the Exterminator for `windup_seconds`, then restores the original value. Animation, movement and hit timing all slow down together, so the kick visibly telegraphs. |
 | **Cooldown** | At most one banner per `warn_cooldown_seconds`, so a swarm of Exterminators doesn't spam your screen. |
 | **Test key** | `F9` fires a warning on demand. |
 
@@ -19,8 +19,7 @@ A UE4SS Lua mod for **Dumpster Gang** that gives you a readable heads-up before 
 
 1. Download `DGExterminatorWarning_v1.2.1_full.zip` from [Releases](../../releases).
 2. Extract it anywhere.
-3. Right-click `install.ps1` → **Run with PowerShell**.
-   If Windows blocks it: `powershell -ExecutionPolicy Bypass -File install.ps1`
+3. **Double-click `install.bat`** — do **not** right-click `install.ps1` and pick "Run with PowerShell": the default `Restricted` execution policy blocks it and the window closes instantly.
 4. Launch the game. Done.
 
 The installer locates your Steam library automatically, copies UE4SS + the mod, and appends the entry to `mods.txt`. Existing files are never overwritten.
@@ -51,6 +50,7 @@ Edit `ue4ss\Mods\DGExterminatorWarning\Scripts\config.lua`:
 return {
     enabled              = true,
     windup_seconds       = 1.05,     -- how long the attack is slowed (0 disables the wind-up)
+    windup_speed         = 0.05,     -- time dilation applied during the wind-up (0.05 = 5%)     -- how long the attack is slowed (0 disables the wind-up)
     warn_cooldown_seconds= 2.5,      -- minimum gap between two banners
     message_text         = "灭杀员要打你了！",
     message_lifetime     = 2.0,      -- seconds the banner stays on screen
@@ -87,9 +87,9 @@ BP_Exterminator_C:ExterminatorDamageTrace_Int     ─┘   Exterminator class is
         ┌───────────┴───────────┐
         ▼                       ▼
 UMG banner               animation wind-up
-WidgetBlueprintLibrary   Mesh:SetPlayRate(`windup_speed` (0.05))
+WidgetBlueprintLibrary   Actor.CustomTimeDilation = windup_speed (0.05)
   :Create(                → wait windup_seconds
-    PC,                   → Mesh:SetPlayRate(prev)
+    PC,                   → Actor.CustomTimeDilation = base
     UI_ExterminatorEnterWarning_C,
     PC)
   → AlertTextText = FText
@@ -108,6 +108,24 @@ On UE4SS 4.0 + UE 5.8 the usual debug-message channels are all dead ends:
 
 So the mod builds a real UMG widget instead. `UI_ExterminatorEnterWarning_C` is the game's own Exterminator alert, which is why the banner matches the game's art style perfectly.
 
+## Using it with the rename mod
+
+If you also run [DGRenameExterminator](https://github.com/IshAilanses/DumpsterGang-TextRename) (replaces the word "Exterminator" in-game), you will see this:
+
+> The banner pops up as "**灭杀员要打你了！**" and about half a second later **snaps to** your replacement word.
+
+**Why:** this mod's `message_text` contains "灭杀员"; the rename mod scans every TextBlock every 1.5 s and swaps it.
+
+**Fix:** write the replacement word directly into `message_text`:
+
+```lua
+message_text = "王警卫要打你了！"   -- match the rename mod's replace_text
+```
+
+Save and restart. No more flicker (verified).
+
+---
+
 ## Compatibility
 
 - Game version **1.0.0 (7138)** — tested.
@@ -124,9 +142,11 @@ mod/                        mod payload (copy into ue4ss\Mods\)
     main.lua                hooks + banner + wind-up
     config.lua              user settings
 installer/
-  install.ps1               full install (bundles UE4SS)
+  install.bat             double-click launcher (recommended)
+  install.ps1             full install (bundles UE4SS)
   install-modonly.ps1       mod-only install
-  uninstall.ps1             removal
+  uninstall.bat           double-click launcher
+  uninstall.ps1           removal
   INSTALL.txt               CN quick guide (full)
   INSTALL-modonly.txt       CN quick guide (mod only)
 docs/
