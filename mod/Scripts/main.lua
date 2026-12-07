@@ -226,32 +226,65 @@ local function findExterminator()
 end
 
 -- 两种写法都试：UFUNCTION 调用 / 直接写 UPROPERTY，哪个通就用哪个
+--
+-- 重入保护：连续两次攻击（或 F9 连按）时，第二次读到的 CustomTimeDilation
+-- 已经是 0.05，若拿它当"原值"存回去，灭杀员就会永久卡在 0.05。
+-- 所以按对象记住首次的原值 base，恢复时只认最后一次请求。
+local savedBase = {}
+local reqSeq = 0
+local lastReqAt = {}
+
 local function slowDown(t, ms, tag)
     if not t then return false end
-    local prev = 1.0
-    pcall(function() prev = t.CustomTimeDilation end)
-    if prev == nil or prev <= 0 then prev = 1.0 end
+
+    local key = nil
+    pcall(function() key = t:GetFullName() end)
+    if not key then key = tostring(t) end
+
+    if savedBase[key] == nil then
+        local b = 1.0
+        pcall(function() b = t.CustomTimeDilation end)
+        if b == nil or b <= 0 then b = 1.0 end
+        savedBase[key] = b
+    end
+    local base = savedBase[key]
+    reqSeq = reqSeq + 1
+    local stamp = reqSeq
 
     local okM, errM = pcall(function() t:SetCustomTimeDilation(cfg.windup_speed) end)
-    if okM then
-        out(string.format("windup[%s/method]: %.2f -> %.2f for %d ms", tag, prev, cfg.windup_speed, ms))
-        ExecuteWithDelay(ms, function()
-            pcall(function() if t and t:IsValid() then t:SetCustomTimeDilation(prev) end end)
-        end)
-        return true
+    local how = "method"
+    if not okM then
+        local okP, errP = pcall(function() t.CustomTimeDilation = cfg.windup_speed end)
+        if okP then
+            how = "prop"
+        else
+            savedBase[key] = nil
+            lastReqAt[key] = nil
+            out("windup: slowDown failed  method=" .. tostring(errM) .. "  prop=" .. tostring(errP))
+            return false
+        end
     end
 
-    local okP, errP = pcall(function() t.CustomTimeDilation = cfg.windup_speed end)
-    if okP then
-        out(string.format("windup[%s/prop]: %.2f -> %.2f for %d ms", tag, prev, cfg.windup_speed, ms))
-        ExecuteWithDelay(ms, function()
-            pcall(function() if t and t:IsValid() then t.CustomTimeDilation = prev end end)
-        end)
-        return true
-    end
+    lastReqAt[key] = stamp
+    out(string.format("windup[%s/%s]: base=%.2f cur->%.2f for %d ms", tag, how, base, cfg.windup_speed, ms))
 
-    out("windup: slowDown failed  method=" .. tostring(errM) .. "  prop=" .. tostring(errP))
-    return false
+    ExecuteWithDelay(ms, function()
+        pcall(function()
+            -- 只有最后一次请求才负责恢复，避免被后一次覆盖成 0.05
+            if lastReqAt[key] ~= stamp then return end
+            if not (t and t:IsValid()) then
+                savedBase[key] = nil
+                lastReqAt[key] = nil
+                return
+            end
+            local okR = pcall(function() t:SetCustomTimeDilation(base) end)
+            if not okR then pcall(function() t.CustomTimeDilation = base end) end
+            savedBase[key] = nil
+            lastReqAt[key] = nil
+            out(string.format("windup restore: back to %.2f", base))
+        end)
+    end)
+    return true
 end
 
 local function meshFallback(t, ms)
