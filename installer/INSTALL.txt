@@ -1,5 +1,5 @@
 ﻿============================================================
- DGExterminatorWarning v1.1.0  —— 灭杀员打人前先警告 + 前摇
+ DGExterminatorWarning v1.2.1  —— 灭杀员打人前先警告 + 前摇
  适用游戏：Dumpster Gang（小浣熊模拟器）UE5 版本
 ============================================================
 
@@ -9,7 +9,7 @@
 
   1. 屏幕中央弹出的警告横幅  "灭杀员要打你了！"
      （复用游戏自带的 UI_ExterminatorEnterWarning 控件，风格和原生一致）
-  2. 前摇：灭杀员的自身时间流速被压到 0.15 倍，持续 0.85 秒
+  2. 前摇：灭杀员的自身时间流速被压到 0.05 倍，持续 1.05 秒
      动画、移动、判定一起变慢，给你反应时间躲开
 
 不额外增加任何资源文件，全部调用游戏已有的东西。
@@ -75,7 +75,7 @@
 
   打开 ue4ss\UE4SS.log，搜索 DGExterminatorWarning，正常应该看到：
 
-    [DGExterminatorWarning] loaded. windup=0.85s cooldown=2.5s
+    [DGExterminatorWarning] loaded. windup=1.05s at 0.05x cooldown=2.5s hooks<=4
     [DGExterminatorWarning] test key bound: F9
     [DGExterminatorWarning] hook OK -> MC_PlayAttackMontageOnClients (id 3)
     [DGExterminatorWarning] hook OK -> Server_AttemptToAttackRaccoon (id 4)
@@ -87,7 +87,7 @@
 
   看前摇是否真的生效，搜 windup：
 
-    [DGExterminatorWarning] windup[found/prop]: 1.00 -> 0.15 for 850 ms
+    [DGExterminatorWarning] windup[found/prop]: base=1.00 cur->0.05 for 1050 ms
 
   出现这一行说明减速成功。
 
@@ -96,7 +96,7 @@
 
   改 ue4ss\Mods\DGExterminatorWarning\Scripts\config.lua，改完重开游戏。
 
-    windup_seconds         前摇时长，默认 0.85 秒，写 0 就只提示不加前摇
+    windup_seconds         前摇时长，默认 1.05 秒，写 0 就只提示不加前摇
     warn_cooldown_seconds  连发去重冷却，默认 2.5 秒
     message_text           提示文字，随便改
     message_lifetime       横幅停留秒数

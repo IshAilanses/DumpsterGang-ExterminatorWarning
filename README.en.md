@@ -17,7 +17,7 @@ A UE4SS Lua mod for **Dumpster Gang** that gives you a readable heads-up before 
 
 ### Option A — one-click installer (recommended)
 
-1. Download `DGExterminatorWarning_v1.0.0_full.zip` from [Releases](../../releases).
+1. Download `DGExterminatorWarning_v1.2.1_full.zip` from [Releases](../../releases).
 2. Extract it anywhere.
 3. Right-click `install.ps1` → **Run with PowerShell**.
    If Windows blocks it: `powershell -ExecutionPolicy Bypass -File install.ps1`
@@ -27,7 +27,7 @@ The installer locates your Steam library automatically, copies UE4SS + the mod, 
 
 ### Option B — mod only
 
-Already running UE4SS? Grab `DGExterminatorWarning_v1.0.0_modonly.zip`, extract, and drop the `DGExterminatorWarning` folder into:
+Already running UE4SS? Grab `DGExterminatorWarning_v1.2.1_modonly.zip`, extract, and drop the `DGExterminatorWarning` folder into:
 
 ```
 Dumpster Gang\RaccoonGame\Binaries\Win64\ue4ss\Mods\
@@ -50,7 +50,7 @@ Edit `ue4ss\Mods\DGExterminatorWarning\Scripts\config.lua`:
 ```lua
 return {
     enabled              = true,
-    windup_seconds       = 0.85,     -- how long the attack is slowed (0 disables the wind-up)
+    windup_seconds       = 1.05,     -- how long the attack is slowed (0 disables the wind-up)
     warn_cooldown_seconds= 2.5,      -- minimum gap between two banners
     message_text         = "灭杀员要打你了！",
     message_lifetime     = 2.0,      -- seconds the banner stays on screen

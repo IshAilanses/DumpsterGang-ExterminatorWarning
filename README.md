@@ -8,7 +8,7 @@
 
 ```
 ⚠ 灭杀员要打你了！   ← 游戏原生警告横幅，居中弹出
-⏱  灭杀员时间流速 0.15x / 0.85s      ← 前摇，给你反应时间
+⏱  灭杀员时间流速 0.05x / 1.05s      ← 前摇，给你反应时间
 ```
 
 ---
@@ -45,8 +45,8 @@
 
 ### 方式 A：一键安装（推荐，含 UE4SS 运行时）
 
-1. 下载 [`DGExterminatorWarning_v1.0.0_full.zip`](https://github.com/IshAilanses/DumpsterGang-ExterminatorWarning/releases/latest)
-2. 解压，右键 `install.ps1` → **使用 PowerShell 运行**
+1. 下载 [`DGExterminatorWarning_v1.2.1_full.zip`](https://github.com/IshAilanses/DumpsterGang-ExterminatorWarning/releases/latest)
+2. 解压，**双击 `install.bat`**（不要右键 `install.ps1` 运行 —— Windows 默认 Restricted 执行策略会拦住，窗口一闪就关）
 3. 安装器会自动在 Steam 库、注册表和常见盘符里找游戏目录，然后：
 
 ```
@@ -57,11 +57,11 @@ Added DGExterminatorWarning to mods.txt
 
 没装过 UE4SS 的机器会被一起装好（`dwmapi.dll` + `ue4ss\`）；已经装过的机器会跳过运行时文件，只放 mod，不会覆盖你现有的配置。
 
-> 脚本被 PowerShell 拦下时：`powershell -ExecutionPolicy Bypass -File install.ps1`
+> 脚本被 PowerShell 拦下时：`powershell -ExecutionPolicy Bypass -File install.ps1`（或直接双击 `install.bat`）
 
 ### 方式 B：已有 UE4SS，只要 mod
 
-下载 `DGExterminatorWarning_v1.0.0_modonly.zip`，同样跑 `install.ps1`；
+下载 `DGExterminatorWarning_v1.2.1_modonly.zip`，双击 `install-modonly.bat`；
 或者手动把 `mod\` 整个目录拷到：
 
 ```
